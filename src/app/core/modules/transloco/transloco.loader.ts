@@ -12,13 +12,16 @@ export class HttpLoader implements TranslocoLoader {
   private platformId = inject(PLATFORM_ID);
 
   getTranslation(langPath: string): Observable<Translation> {
+    // Translation filenames are lowercase, but scope names are case-sensitive.
+    const assetLangPath = langPath.replace(/[^/]+$/, locale => locale.toLowerCase());
+
     // Check if running in Node.js (server-side/prerendering)
     if (isPlatformServer(this.platformId)) {
-      return of(this.getTranslationServer(langPath));
+      return of(this.getTranslationServer(assetLangPath));
     }
 
     // Browser environment: use HTTP with cache buster (timestamp generated at build time)
-    const assetPath = `assets/i18n/${langPath}.json?v=${BUILD_VERSION}`;
+    const assetPath = `assets/i18n/${assetLangPath}.json?v=${BUILD_VERSION}`;
     return this.http.get<Translation>(assetPath).pipe(
       catchError(err => {
         console.error(`Couldn't load translation file '${assetPath}'`, err);
